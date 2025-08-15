@@ -1,0 +1,79 @@
+-- Small SQL Project: Library Management
+-- Works in MySQL 8+
+
+-- 1. Create database
+DROP DATABASE IF EXISTS library_db;
+CREATE DATABASE library_db;
+USE library_db;
+
+-- 2. Create tables
+CREATE TABLE authors (
+    author_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE books (
+    book_id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(150) NOT NULL,
+    author_id INT NOT NULL,
+    genre VARCHAR(50),
+    price DECIMAL(6,2) NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    FOREIGN KEY (author_id) REFERENCES authors(author_id)
+);
+
+CREATE TABLE members (
+    member_id INT PRIMARY KEY AUTO_INCREMENT,
+    full_name VARCHAR(120) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    join_date DATE NOT NULL DEFAULT (CURRENT_DATE)
+);
+
+CREATE TABLE borrowings (
+    borrow_id INT PRIMARY KEY AUTO_INCREMENT,
+    member_id INT NOT NULL,
+    book_id INT NOT NULL,
+    borrow_date DATE NOT NULL DEFAULT (CURRENT_DATE),
+    return_date DATE,
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    FOREIGN KEY (book_id) REFERENCES books(book_id)
+);
+
+-- 3. Insert sample data
+INSERT INTO authors (name) VALUES
+('J.K. Rowling'),
+('George R.R. Martin'),
+('Agatha Christie');
+
+INSERT INTO books (title, author_id, genre, price, stock) VALUES
+('Harry Potter and the Sorcerer\'s Stone', 1, 'Fantasy', 499.00, 10),
+('A Game of Thrones', 2, 'Fantasy', 599.00, 5),
+('Murder on the Orient Express', 3, 'Mystery', 350.00, 7);
+
+INSERT INTO members (full_name, email) VALUES
+('Krishna Gadam', 'krishna@example.com'),
+('Neha Kulkarni', 'neha@example.com');
+
+INSERT INTO borrowings (member_id, book_id, borrow_date, return_date) VALUES
+(1, 1, '2025-08-01', NULL),
+(2, 3, '2025-08-05', '2025-08-10');
+
+-- 4. Example Queries
+
+-- a) List all books with author names
+SELECT b.book_id, b.title, a.name AS author, b.genre, b.price, b.stock
+FROM books b
+JOIN authors a ON b.author_id = a.author_id;
+
+-- b) Count total books borrowed per member
+SELECT m.full_name, COUNT(br.borrow_id) AS total_borrowed
+FROM members m
+LEFT JOIN borrowings br ON m.member_id = br.member_id
+GROUP BY m.full_name;
+
+-- c) Show currently borrowed books (not returned yet)
+SELECT m.full_name, b.title, br.borrow_date
+FROM borrowings br
+JOIN members m ON br.member_id = m.member_id
+JOIN books b ON br.book_id = b.book_id
+WHERE br.return_date IS NULL;
